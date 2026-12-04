@@ -1,0 +1,37 @@
+Licensing notes for lib/
+========================
+
+This directory contains KiCad library data, third-party library data, and
+project-created files.
+
+1. KiCad library data
+---------------------
+
+KiCad-derived footprints, symbols, and 3D models, including the
+MountingHole_* and USB_C_Receptacle_* files, are generally licensed under
+the Creative Commons Attribution-ShareAlike 4.0 International license
+(CC BY-SA 4.0). This includes:
+
+  USB_C_Receptacle_HRO_TYPE-C-31-M-12.step
+
+See the KiCad library license for details and exceptions:
+
+  https://github.com/KiCad/kicad-footprints/blob/master/LICENSE.md
+  https://creativecommons.org/licenses/by-sa/4.0/
+
+2. Third-party keyswitch library
+--------------------------------
+
+The MX_PCB_1.00u.kicad_mod, MX_PCB_1.25u.kicad_mod, and MX_PCB_1.50u.kicad_mod
+footprints, together with their referenced MX 3D models, are based on:
+
+  https://github.com/perigoso/keyswitch-kicad-library
+
+That library is dual-licensed under the MIT and CC BY-SA 4.0 licenses.
+See the original license files for the applicable terms:
+
+  https://github.com/perigoso/keyswitch-kicad-library/blob/notice/LICENSE-MIT
+  https://github.com/perigoso/keyswitch-kicad-library/blob/notice/LICENSE-CC-BY-SA
+
+This file is a summary, not legal advice. Check the original sources before
+redistributing library data.

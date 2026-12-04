@@ -1,0 +1,6 @@
+{
+    "configuration": "clock=12internal,usb_settings=usbcdc,upload_method=usb,bootloader_pin=p36",
+    "board": "CH55xDuino:mcs51:ch552",
+    "sketch": "ch552_ir_rc1\\ch552_ir_rc1.ino",
+    "port": "COM4"
+}

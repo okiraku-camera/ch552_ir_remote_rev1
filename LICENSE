@@ -1,0 +1,58 @@
+Project License
+===============
+
+Unless stated otherwise, the project files are redistributable under the
+licenses below.
+
+Copyright (c) 2026 Takeshi Higasa 
+
+Hardware
+--------
+
+The KiCad hardware design files in this project, excluding the contents of
+the `lib` directory, are licensed under the CERN Open Hardware Licence
+Version 2 - Permissive (CERN-OHL-P-2.0).
+
+You may use, copy, modify, manufacture, distribute, and sell products based
+on the hardware design files, provided that you comply with the terms of
+CERN-OHL-P-2.0.
+
+Full license text:
+
+  https://ohwr.org/cern_ohl_p_v2.txt
+
+Software
+--------
+
+The firmware and other software source files in this project are licensed
+under the MIT License.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Library files
+-------------
+
+The files in the `lib` directory have separate licensing information. See
+`lib/LICENSES.txt` before using or redistributing those files.
+
+Third-party materials
+---------------------
+
+Third-party materials retain their own licenses and notices. This includes,
+for example, datasheets and vendor-provided documentation.
