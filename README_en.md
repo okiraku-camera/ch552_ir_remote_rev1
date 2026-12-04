@@ -2,6 +2,8 @@
 
 [日本語](./README.md) | English
 
+![IR Remote](assets/ch552_ir_remote_1.jpg)
+
 A battery-powered infrared remote control built with a CH552G and MX switches. Pressing a key wakes the MCU from sleep and sends a 38 kHz infrared signal in the NEC format.
 
 It runs on two alkaline batteries (AAA or AA) and is designed for **low current consumption in battery mode**. Using the following CH552G features, the standby current drops to about 4 µA for the chip alone.
@@ -183,6 +185,8 @@ The current sketch is built for a specific device and sends a fixed command for 
 - **Table of transmit codes**: Collect the custom code and the command of each key in a table, such as an array of structures. Currently the custom code `0x3a` is written directly in [`send_command()`](./ch552_ir_rc1/ch552_ir_rc1.ino), and the commands are held in `command_data[]`. If the custom code is also part of the table, each key can control a different device.
 - **Check digit calculation**: Currently only the inverted command is appended. If the firmware computes a check digit (such as a checksum) from the transmit code according to the format of the target device, a single code is enough to build the frame to send.
 - **Other formats**: Separating the transmitter from the fixed NEC processing would allow other formats to be supported.
+
+![IR Remote](assets/ch552_ir_remote_2.jpg)
 
 ## License
 
