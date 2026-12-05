@@ -63,43 +63,65 @@ When connected over USB Type-C, the remote stays awake all the time. You can the
 
 #### IR LED current and resistor power dissipation
 
-The current path during IR transmission is `VCC → L53F3BT (LED1 or LED2) → R7 (33 Ω) → Q1 (2SC1815GR) collector → emitter → GND`. Q1 is a low-side switch, and its base is driven from the CH552G `IR_OUT` (P1.7) through R6 (1 kΩ). LED1 and LED2 are alternative footprints; only one is fitted at a time.
+The current path during IR transmission is `VCC → Q1 (2SC1815GR) collector → emitter → R7 (33 Ω) → L53F3BT (LED1 or LED2) → GND`. Q1 is an emitter follower, and its base is driven from the CH552G `IR_OUT` (P1.7) through R6 (1 kΩ). LED1 and LED2 are alternative footprints; only one is fitted at a time.
 
-Let `V_F` be the LED forward voltage and `V_CE(sat)` be Q1's saturation voltage. The peak LED current can be approximated as:
+Let `V_F` be the LED forward voltage, `V_BE` be Q1's base-emitter voltage, `h_FE` be Q1's DC current gain, and `V_OH` be the CH552G HIGH output voltage. The peak LED current can be approximated as follows. The base current `I_IR / (h_FE + 1)` drops voltage across R6, so R6 acts as `R6 / (h_FE + 1)` in series with R7.
 
 ```text
-I_IR ≈ (VCC - V_F - V_CE(sat)) / R7
+I_IR ≈ (V_OH - V_BE - V_F) / (R7 + R6 / (h_FE + 1))
 ```
 
-Using representative values of `V_F = 1.2 V` and `V_CE(sat) = 0.2 V` gives the following:
+Using representative values of `V_OH = VCC`, `V_BE = 0.7 V`, `V_F = 1.2 V`, and `h_FE = 100` (assumed at high current) gives `R7 + R6 / (h_FE + 1) ≈ 33 + 9.9 ≈ 43 Ω` and the following:
 
-| Supply | IR LED current (peak) |
-| --- | ---: |
-| Battery mode (3.3 V) | approx. 58 mA |
-| USB mode (5 V) | approx. 109 mA |
+| Supply | IR LED current (peak) | With `V_OH = VCC - 0.4 V` |
+| --- | ---: | ---: |
+| Battery mode (VCC = 3.3 V) | approx. 33 mA | approx. 23 mA |
+| USB mode (VCC = 5 V) | approx. 72 mA | approx. 63 mA |
 
-These are approximate values based on representative values; the actual current varies with the LED forward voltage and Q1 operating state.
+The right column uses the lower bound of `V_OH` guaranteed by the CH552G datasheet (`VCC - 0.4 V`). The base current is below 1 mA, so the actual `V_OH` drop is smaller, and the actual current is expected to lie between the two columns. In USB mode, the GPIO HIGH output also rises with VCC, so the LED current is higher than in battery mode.
 
-R7's instantaneous maximum power dissipation is approximately 0.11 W in battery mode and 0.39 W in USB mode. However, the 38 kHz carrier duty cycle is approximately 19.2%, so the average power during carrier transmission is approximately 0.021 W and 0.075 W, respectively.
+This is an estimate based on representative values; a 0.1 V change in `V_F` changes the current by about 2.3 mA. The actual current varies with the LED `V_F`, Q1's `V_BE` and `h_FE`, and `V_OH`.
 
-Because the peak current is higher in USB mode than in battery mode, avoid excessive use during testing as well.
+R7's peak power dissipation is approximately 0.036 W in battery mode and 0.17 W in USB mode. However, the 38 kHz carrier duty cycle is approximately 19.2%, so the average power during carrier transmission is approximately 0.007 W and 0.033 W, respectively. Q1's collector-emitter voltage is approximately 1.0 V in battery mode and 1.4 V in USB mode, giving a peak dissipation of approximately 0.033 W and 0.10 W. The collector current is within the 150 mA maximum of the 2SC1815.
 
-When `IR_OUT` is HIGH, the base current is approximately `(3.3 - 0.7) / 1 kΩ ≈ 2.6 mA`, assuming a 3.3 V CH552G HIGH output and a 0.7 V base-emitter voltage. The forced beta (the design `Ic/Ib` ratio) for the approximately 58 mA battery-mode LED current is about 22, which is close to the guide value for saturating Q1. The LED current above is the value while the 38 kHz carrier is HIGH; the average current over the complete signal is lower according to the carrier duty cycle.
+When `IR_OUT` (push-pull output) is HIGH, the base current is `I_IR / (h_FE + 1)`, approximately 0.3 mA in battery mode and 0.7 mA in USB mode. Q1 has its collector connected to VCC and is used as an emitter follower that does not saturate, so the base current is not `(VCC - 0.7 V) / R6`. The LED current above is the value while the 38 kHz carrier is HIGH; the average current over the complete signal is lower according to the carrier duty cycle.
 
 #### IR LED charge per button press
 
 When a button press is accepted, the sketch sends one frame without a repeat frame. The carrier is active for 41 units per frame: 16 units for the header, 24 units for the custom code (8 bits, `0x3a`), command (8 bits), and inverted command (8 bits), and 1 unit for the stop mark.
 
-At the 12 MHz setting, the carrier period is approximately `5 + 21 = 26 µs` and its HIGH time is approximately 5 µs, giving a duty cycle of about 19.2%. Assuming a 58 mA battery-mode LED peak current, the LED charge is:
+At the 12 MHz setting, the carrier period is approximately `5 + 21 = 26 µs` and its HIGH time is approximately 5 µs, giving a duty cycle of about 19.2%. Assuming a 33 mA battery-mode LED peak current, the LED charge is:
 
 ```text
 Carrier-active time = 41 × 560 µs = 22.96 ms
 LED-on time         = 22.96 ms × 5 / 26 ≈ 4.42 ms
-Charge              = 58 mA × 4.42 ms / 3,600,000
-                    ≈ 0.000071 mAh (one transmission)
+Charge              = 33 mA × 4.42 ms / 3,600,000
+                    ≈ 0.000040 mAh (one transmission)
 ```
 
-The charge is the same for each command because the number of LED marks is the same. SW10, SW11, SW12, and SW14 therefore use approximately `0.000071 mAh` on the LED side per press; SW13 sends no IR and uses `0 mAh`. This is the charge through the LED and R7, not the battery charge. Battery-side charge also includes the boost converter efficiency and CH552G consumption.
+The charge is the same for each command because the number of LED marks is the same. SW10, SW11, SW12, and SW14 therefore use approximately `0.000040 mAh` on the LED side per press; SW13 sends no IR and uses `0 mAh`. This is the charge through the LED and R7, not the battery charge itself.
+
+Besides the LED, the CH552G (12 MHz, typically 3 mA and at most 5 mA at 3.3 V) and the status LED3 (R8 330 Ω, approximately 4 mA assuming `V_F` of about 2 V) draw current while a key is processed, regardless of the carrier. The sketch keeps them active during the debounce of about 20 ms, the frame transmission of about 54 ms (97 units), and the key-release wait of at least 20 ms, so approximately 7 mA flows for at least about 95 ms (about 0.0002 mAh). This is larger than the LED charge, and it grows by about 0.002 mAh per second while the key is held down. In addition, the battery-side charge through the boost converter is about 2.6 times the 3.3 V-side value (assuming a 1.5 V battery and 85% conversion efficiency).
+
+#### Estimated battery life
+
+Assume a battery capacity of 800 mAh and 10 button presses per day, with each press taking the minimum time (key processing finishing in about 95 ms). The standby current is the sum of about 4 µA for the CH552G and the quiescent current (Iq) of the [boost converter](#boost-converter-ae-xcl103-3v3) (typically 26 µA, at most 40 µA): approximately 30 µA typically and approximately 55 µA at most (including the CH552G maximum of 15 µA).
+
+```text
+One press (3.3 V side)   = LED 0.000040 mAh + CH552G and LED3 7 mA × 95 ms ≈ 0.000185 mAh
+                         ≈ 0.00023 mAh
+One press (battery side) = 0.00023 mAh × 2.6 ≈ 0.0006 mAh
+Presses per day          = 0.0006 mAh × 10 = 0.006 mAh
+Standby per day (typ.)   = 0.030 mA × 24 h = 0.72 mAh
+Standby per day (max.)   = 0.055 mA × 24 h = 1.32 mAh
+```
+
+| Standby current | Consumption per day | Battery life |
+| --- | ---: | ---: |
+| Typical (approx. 30 µA) | approx. 0.73 mAh | approx. 1,100 days (approx. 3.0 years) |
+| Maximum (approx. 55 µA) | approx. 1.33 mAh | approx. 600 days (approx. 1.7 years) |
+
+Button presses consume about 0.006 mAh per day, less than 1% of the total. The life is determined almost entirely by the standby current, so the quiescent current of the boost converter matters most. This estimate assumes the full capacity is usable and does not include battery self-discharge or capacity changes with temperature. The measurement condition of Iq differs from actual boost operation, so measure the actual standby current to confirm.
 
 #### Boost converter AE-XCL103-3V3
 
@@ -112,6 +134,8 @@ In VBAT mode, 3.3 V comes from the step-up DC-DC converter [AE-XCL103-3V3](https
 - **Few parts**: The inductor and capacitors required for the boost circuit are already on the module, so no external parts are needed for it.
 
 The maximum input voltage is 3.3 V. Two alkaline batteries (about 3.2 V when new) are within this range.
+
+The XCL103 itself has a quiescent current (Iq) of typically 26 µA and at most 40 µA in its datasheet (condition: VOUT = VBAT = VOUT(T) + 0.5 V). The standby current of the whole board in battery mode is therefore larger than the approximately 4 µA of the CH552G alone.
 
 ### Pin assignment
 
