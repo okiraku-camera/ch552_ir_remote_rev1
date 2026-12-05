@@ -43,7 +43,7 @@ When connected over USB Type-C, the remote stays awake all the time. You can the
 | MCU | CH552G (SOP-16) | Key input, IR signal generation, USB CDC |
 | Power selection | Slide switch IS-2235 (SW1) | Selects the power source (ON = battery, OFF = USB) |
 | Boost converter | AE-XCL103-3V3 (U2) | Generates 3.3 V from the battery voltage |
-| IR transmitter | IR LED (fit either LED1 or LED2), 2SC1815 (Q1) | P1.7 of the CH552G drives the transistor |
+| IR transmitter | IR LED (L53F3BT, fit either LED1 or LED2), 2SC1815GR (Q1) | P1.7 of the CH552G drives the transistor |
 | Keys | MX switches ×5 (SW10–SW14) | User input |
 | Wake-up | BAT54TW ×2 (U3, U4), R9 1 kΩ, C3 1 µF | Diode-ORs all keys so that a key press pulls `SW_STATE` LOW. R9 and C3 form an RC filter on `SW_STATE` |
 | USB | USB Type-C (J1), two 5.1 kΩ CC resistors | Power, firmware upload, debugging |
@@ -60,6 +60,46 @@ When connected over USB Type-C, the remote stays awake all the time. You can the
 - SW1 switches two circuits at the same time. On the battery side, it connects the boost converter output (`V33`) to the VCC and the 3.3 V pin (`3V3`) of the CH552G. On the USB side, it connects `VBUS` (+5 V) to VCC and VSRC to the `3V3` pin (the output of the CH552G internal 3.3 V regulator appears on VSRC, so P3.3 goes HIGH).
 - The IR LED supply (the same as the CH552G VCC) is +5 V on USB and +3.3 V on batteries. The LED series resistor is chosen for +3.3 V.
 - **In VBAT mode, the internal 3.3 V regulator of the CH552G is not needed.** The boost converter (see below) supplies 3.3 V, so the sketch turns off the internal regulator at startup. Note that the internal regulator can supply only about 30 mA.
+
+#### IR LED current and resistor power dissipation
+
+The current path during IR transmission is `VCC → L53F3BT (LED1 or LED2) → R7 (33 Ω) → Q1 (2SC1815GR) collector → emitter → GND`. Q1 is a low-side switch, and its base is driven from the CH552G `IR_OUT` (P1.7) through R6 (1 kΩ). LED1 and LED2 are alternative footprints; only one is fitted at a time.
+
+Let `V_F` be the LED forward voltage and `V_CE(sat)` be Q1's saturation voltage. The peak LED current can be approximated as:
+
+```text
+I_IR ≈ (VCC - V_F - V_CE(sat)) / R7
+```
+
+Using representative values of `V_F = 1.2 V` and `V_CE(sat) = 0.2 V` gives the following:
+
+| Supply | IR LED current (peak) |
+| --- | ---: |
+| Battery mode (3.3 V) | approx. 58 mA |
+| USB mode (5 V) | approx. 109 mA |
+
+These are approximate values based on representative values; the actual current varies with the LED forward voltage and Q1 operating state.
+
+R7's instantaneous maximum power dissipation is approximately 0.11 W in battery mode and 0.39 W in USB mode. However, the 38 kHz carrier duty cycle is approximately 19.2%, so the average power during carrier transmission is approximately 0.021 W and 0.075 W, respectively.
+
+Because the peak current is higher in USB mode than in battery mode, avoid excessive use during testing as well.
+
+When `IR_OUT` is HIGH, the base current is approximately `(3.3 - 0.7) / 1 kΩ ≈ 2.6 mA`, assuming a 3.3 V CH552G HIGH output and a 0.7 V base-emitter voltage. The forced beta (the design `Ic/Ib` ratio) for the approximately 58 mA battery-mode LED current is about 22, which is close to the guide value for saturating Q1. The LED current above is the value while the 38 kHz carrier is HIGH; the average current over the complete signal is lower according to the carrier duty cycle.
+
+#### IR LED charge per button press
+
+When a button press is accepted, the sketch sends one frame without a repeat frame. The carrier is active for 41 units per frame: 16 units for the header, 24 units for the custom code (8 bits, `0x3a`), command (8 bits), and inverted command (8 bits), and 1 unit for the stop mark.
+
+At the 12 MHz setting, the carrier period is approximately `5 + 21 = 26 µs` and its HIGH time is approximately 5 µs, giving a duty cycle of about 19.2%. Assuming a 58 mA battery-mode LED peak current, the LED charge is:
+
+```text
+Carrier-active time = 41 × 560 µs = 22.96 ms
+LED-on time         = 22.96 ms × 5 / 26 ≈ 4.42 ms
+Charge              = 58 mA × 4.42 ms / 3,600,000
+                    ≈ 0.000071 mAh (one transmission)
+```
+
+The charge is the same for each command because the number of LED marks is the same. SW10, SW11, SW12, and SW14 therefore use approximately `0.000071 mAh` on the LED side per press; SW13 sends no IR and uses `0 mAh`. This is the charge through the LED and R7, not the battery charge. Battery-side charge also includes the boost converter efficiency and CH552G consumption.
 
 #### Boost converter AE-XCL103-3V3
 
@@ -125,8 +165,8 @@ If KiCad cannot find the custom symbols or footprints, register [`lib/`](./lib/)
 ### Requirements
 
 - Arduino CLI (1.6.0)
-- Visual Studio Code with Arduino for Visual Studio Code 0.8.0. Any tool will do as long as arduino-cli works.
-- CH55xduino board package (0.26)
+- Visual Studio Code with Arduino for Visual Studio Code 0.8.0. Any editor is fine as long as arduino-cli works.
+- CH55xduino board package 0.0.26 ([release page](https://github.com/DeqingSun/ch55xduino/releases/tag/0.0.26)).
 - Git for Windows, to avoid the "Bash wrapper error" on Windows (see below).
 
 Install the board package by adding the following URL to the additional board manager URLs of the Arduino IDE.
@@ -151,7 +191,7 @@ Run the following in the repository root.
 $fqbn = "CH55xDuino:mcs51:ch552:clock=12internal,usb_settings=usbcdc,upload_method=usb,bootloader_pin=p36"
 
 arduino-cli compile --fqbn $fqbn --output-dir ch552_ir_rc1/build ch552_ir_rc1
-arduino-cli upload  --fqbn $fqbn --port COM4 ch552_ir_rc1
+arduino-cli upload --fqbn $fqbn --port COM4 ch552_ir_rc1
 ```
 
 The build output goes to `ch552_ir_rc1/build/`, as specified by --output-dir.
